@@ -1,0 +1,186 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function autenticado() {
+      return request.auth != null;
+    }
+
+    function perfilUsuario() {
+      return get(
+        /databases/$(database)/documents/usuarios/$(request.auth.uid)
+      ).data.perfil;
+    }
+
+    function isUsuarioAtivo() {
+      return autenticado()
+        && exists(
+          /databases/$(database)/documents/usuarios/$(request.auth.uid)
+        )
+        && get(
+          /databases/$(database)/documents/usuarios/$(request.auth.uid)
+        ).data.ativo == true;
+    }
+
+    function temPerfil(perfil) {
+      return isUsuarioAtivo() && perfilUsuario() == perfil;
+    }
+
+    function isAdmin() {
+      return temPerfil('admin');
+    }
+
+    function isCliente() {
+      return temPerfil('cliente');
+    }
+
+    function isEntregador() {
+      return temPerfil('entregador');
+    }
+
+    function entregadorAtivo(uid) {
+      return exists(/databases/$(database)/documents/usuarios/$(uid))
+        && get(/databases/$(database)/documents/usuarios/$(uid)).data.perfil == 'entregador'
+        && get(/databases/$(database)/documents/usuarios/$(uid)).data.ativo == true;
+    }
+
+    function entregadorDisponivel(uid) {
+      return entregadorAtivo(uid)
+        && get(/databases/$(database)/documents/usuarios/$(uid)).data.disponivel == true;
+    }
+
+    match /usuarios/{uid} {
+      allow get: if autenticado() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if
+        (
+          isAdmin()
+          && request.resource.data.perfil == 'entregador'
+          && request.resource.data.keys().hasAll([
+            'nome', 'email', 'telefone', 'perfil', 'ativo'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'nome', 'email', 'telefone', 'perfil', 'ativo',
+            'disponivel', 'dataCadastro'
+          ])
+          && request.resource.data.ativo is bool
+          && request.resource.data.disponivel == true
+        )
+        ||
+        (
+          autenticado()
+          && request.auth.uid == uid
+          && request.resource.data.perfil == 'cliente'
+          && request.resource.data.keys().hasAll([
+            'nome', 'email', 'perfil', 'ativo'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'nome', 'email', 'telefone', 'fotoUrl',
+            'perfil', 'ativo', 'dataCadastro'
+          ])
+          && request.resource.data.ativo == true
+        );
+
+      allow update: if
+        isAdmin()
+        ||
+        (
+          autenticado()
+          && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['nome', 'telefone', 'fotoUrl'])
+        )
+        ||
+        (
+          autenticado()
+          && request.auth.uid == uid
+          && isEntregador()
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['disponivel', 'ultimoPedidoEntregueId'])
+          && request.resource.data.disponivel == true
+          && request.resource.data.ultimoPedidoEntregueId is string
+          && getAfter(
+            /databases/$(database)/documents/pedidos/$(request.resource.data.ultimoPedidoEntregueId)
+          ).data.status == 'Entregue'
+          && getAfter(
+            /databases/$(database)/documents/pedidos/$(request.resource.data.ultimoPedidoEntregueId)
+          ).data.entregadorUid == request.auth.uid
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    match /produtos/{produtoId} {
+      allow read: if isUsuarioAtivo();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /pedidos/{pedidoId} {
+      allow get, list: if isAdmin()
+        || (isCliente() && resource.data.clienteUid == request.auth.uid)
+        || (isEntregador() && resource.data.entregadorUid == request.auth.uid);
+
+      // A criação de pedidos é exclusiva do FastAPI autenticado com
+      // Firebase Admin SDK. O SDK Admin ignora estas regras; por isso a API
+      // valida o ID token, o perfil e os preços antes de gravar.
+      allow create: if false;
+
+      allow update: if
+        (
+          isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly([
+              'entregadorUid', 'entregadorNome', 'status', 'dataAtribuicao'
+            ])
+          && request.resource.data.status == 'Atribuído'
+          && request.resource.data.entregadorUid is string
+          && request.resource.data.entregadorNome is string
+          && request.resource.data.dataAtribuicao is timestamp
+          && entregadorDisponivel(request.resource.data.entregadorUid)
+          && getAfter(
+            /databases/$(database)/documents/usuarios/$(request.resource.data.entregadorUid)
+          ).data.disponivel == false
+          && (
+            !('entregadorUid' in resource.data)
+            || resource.data.entregadorUid == request.resource.data.entregadorUid
+            || getAfter(
+              /databases/$(database)/documents/usuarios/$(resource.data.entregadorUid)
+            ).data.disponivel == true
+          )
+        )
+        ||
+        (
+          isEntregador()
+          && resource.data.entregadorUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'dataAtualizacao'])
+          && request.resource.data.dataAtualizacao is timestamp
+          && (
+            (resource.data.status == 'Atribuído'
+              && request.resource.data.status == 'Aceito')
+            ||
+            (resource.data.status == 'Aceito'
+              && request.resource.data.status == 'Saiu para entrega')
+            ||
+            (resource.data.status == 'Saiu para entrega'
+              && request.resource.data.status == 'Entregue'
+              && getAfter(
+                /databases/$(database)/documents/usuarios/$(request.auth.uid)
+              ).data.disponivel == true
+              && getAfter(
+                /databases/$(database)/documents/usuarios/$(request.auth.uid)
+              ).data.ultimoPedidoEntregueId == pedidoId
+            )
+          )
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    match /{documento=**} {
+      allow read, write: if false;
+    }
+  }
+}

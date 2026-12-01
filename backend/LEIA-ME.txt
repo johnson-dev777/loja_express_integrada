@@ -1,0 +1,66 @@
+BACKEND LOJA EXPRESS + CARDAPIO IFPI — PACOTE ATUALIZADO
+
+O que foi atualizado:
+1. app/services/firebase_admin_service.py
+   - Inicialização única do Firebase Admin SDK.
+   - Suporte a GOOGLE_APPLICATION_CREDENTIALS ou FIREBASE_SERVICE_ACCOUNT_JSON.
+   - Cliente Firestore e timestamp do servidor.
+
+2. app/routers/loja_express.py
+   - Validação do Firebase ID token e perfil ativo em usuarios/{uid}.
+   - Criação de pedido por cliente com preço/total calculados no servidor.
+   - Consulta de pedidos com autorização por perfil/propriedade.
+   - Criação e ativação/desativação de entregadores pelo admin.
+   - Listagem de entregadores disponíveis.
+   - Atribuição transacional de entregador pelo admin.
+   - Fluxo do entregador: Atribuído -> Aceito -> Saiu para entrega -> Entregue.
+   - Ao concluir, o entregador volta a ficar disponível.
+
+3. app/models/pedido.py e app/models/item_pedido.py
+   - Pedido SQL aceita itens inline.
+   - Resposta detalhada inclui itens, nome e subtotal.
+
+4. app/routers/pedidos.py
+   - Valida todos os itens antes de inserir.
+   - Criação e recálculo do total em transação, evitando pedido parcial.
+   - Mantém as rotas didáticas SQL separadas da integração Firebase.
+
+5. requirements.txt, .env.example, .gitignore e README.md
+   - Dependências e instruções de configuração/documentação.
+
+SEGURANÇA:
+- O ZIP não inclui .env, cardapio.db, ambientes virtuais ou caches.
+- Não inclua o JSON da conta de serviço no projeto, Git ou ZIP.
+- Configure GOOGLE_APPLICATION_CREDENTIALS com o caminho local seguro do JSON.
+- O Flutter deve enviar Authorization: Bearer <Firebase ID token> às rotas
+  /integracao/loja-express/.
+- Admin SDK ignora Firestore Security Rules; por isso o backend verifica
+  autenticação, perfil, propriedade e transições de status.
+
+IMPORTANTE:
+- O fluxo antigo /pedidos (SQLite) continua separado do fluxo
+  /integracao/loja-express/pedidos (Firestore). Não foi feita migração automática
+  de pedidos entre os bancos.
+- As rotas antigas baseadas em X-Cliente-Id são didáticas e não devem ser usadas
+  como autenticação real do aplicativo Flutter.
+- O código Python foi verificado por compilação sintática (compileall).
+  A suíte pytest completa não foi executada neste ambiente porque as
+  dependências do backend não estão instaladas no ambiente de validação.
+  Execute no seu computador após instalar requirements.txt:
+      python -m pytest -q
+- Não execute alembic upgrade head sem antes conferir a revisão atual do seu
+  banco com:
+      alembic current
+      alembic heads
+  O histórico contém branches unificados e não deve ser alterado às cegas.
+
+EXECUÇÃO LOCAL (PowerShell, dentro da pasta backend):
+    python -m venv .venv
+    .\.venv\Scripts\Activate.ps1
+    python -m pip install -r requirements.txt
+    copy .env.example .env
+    # Edite .env e configure GOOGLE_APPLICATION_CREDENTIALS.
+    uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+
+Documentação:
+    http://127.0.0.1:8000/docs

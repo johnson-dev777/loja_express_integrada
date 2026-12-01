@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "81085290944",
+    "project_id": "loja-express-f673b",
+    "storage_bucket": "loja-express-f673b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:81085290944:android:7761af61b924f95fce1025",
+        "android_client_info": {
+          "package_name": "com.example.loja_delivery"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "81085290944-579gv8giqpknumr9lnmcoka0vefc4kcp.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.loja_delivery",
+            "certificate_hash": "8b03883d36d0e5249bc4e1049ec3e2721643a7fc"
+          }
+        },
+        {
+          "client_id": "81085290944-e7vm1rjro7n9h8l0nca7ls6h23hjk6nv.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA0aF4gqye-x_NFLYqeIawPUVLTBKCqNNo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "81085290944-e7vm1rjro7n9h8l0nca7ls6h23hjk6nv.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "81085290944-6kbib6l9ssd9iq6144h1aoe95t81nmg2.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.lojaDelivery"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

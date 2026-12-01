@@ -1,0 +1,28 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "loja-express-f673b",
+          "appId": "1:81085290944:android:7761af61b924f95fce1025",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "loja-express-f673b",
+          "configurations": {
+            "android": "1:81085290944:android:7761af61b924f95fce1025",
+            "ios": "1:81085290944:ios:9eb9a65d8b523b78ce1025",
+            "macos": "1:81085290944:ios:9eb9a65d8b523b78ce1025",
+            "web": "1:81085290944:web:d70ac9bad11ed89ece1025",
+            "windows": "1:81085290944:web:3ece7294d94a9882ce1025"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  }
+}
