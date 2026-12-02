@@ -2,3 +2,6 @@
 # Kotlin temporarios
 .kotlin/
 **/.kotlin/
+
+lib/firebase_options.dart
+

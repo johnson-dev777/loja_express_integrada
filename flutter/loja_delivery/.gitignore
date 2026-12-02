@@ -51,3 +51,7 @@ app.*.map.json
 /web/maps_api_key.js
 /android/local.properties
 ios/Flutter/GoogleMaps.xcconfig
+
+
+#firebase
+lib/firebase_options.dart
