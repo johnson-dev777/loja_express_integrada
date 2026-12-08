@@ -18,8 +18,8 @@ from app.routers import cardapio, auth, clientes, pedidos, loja_express
 # =====================================================================
 @asynccontextmanager
 async def ciclo_de_vida(app: FastAPI):
-    # Em SQLite, garante existência da estrutura caso migrações ainda não tenham rodado
-    # criar_tabelas()  # Alembic gerencia o banco
+    # Cria as tabelas antes de consultar ou inserir dados.
+    criar_tabelas()
 
     # Seed automático de demonstração
     with Session(engine) as sessao:
